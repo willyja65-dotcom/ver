@@ -57,4 +57,20 @@ public class ActivityHistoryService {
         ActivityHistory saved = activityHistoryRepository.save(activity);
         return ActivityHistoryDTO.fromEntity(saved);
     }
+
+    @Transactional
+    public void logActivity(Long userId, String action, String entityType, Long entityId, String description) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Utilisateur introuvable"));
+
+        ActivityHistory activity = ActivityHistory.builder()
+                .user(user)
+                .action(action)
+                .entityType(entityType)
+                .entityId(entityId)
+                .description(description)
+                .build();
+
+        activityHistoryRepository.save(activity);
+    }
 }

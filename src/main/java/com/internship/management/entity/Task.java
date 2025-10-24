@@ -39,6 +39,10 @@ public class Task {
 
     private LocalDate dueDate;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean deleted = false;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

@@ -50,6 +50,10 @@ public class Project {
     private String department;
     private String stagiaireId;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean deleted = false;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

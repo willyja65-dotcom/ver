@@ -7,6 +7,9 @@ import {
   GraduationCap,
   Calendar,
   User,
+  MoreVertical,
+  UserX,
+  UserCheck,
 } from "lucide-react";
 import { internService, InternDTO } from "../../services/internService";
 import { useAuth } from "../../contexts/AuthContext";
@@ -24,6 +27,7 @@ export default function Interns() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedIntern, setSelectedIntern] = useState<InternDTO | null>(null);
   const [loading, setLoading] = useState(true);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const handleApiError = useApiError();
 
   useEffect(() => {
@@ -87,6 +91,30 @@ export default function Interns() {
   const handleFormSubmit = () => {
     setIsFormModalOpen(false);
     loadInterns();
+  };
+
+  const handleSuspendAccount = async (intern: InternDTO, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const { userService } = await import('../../services/userService');
+      await userService.suspendAccount(intern.userId);
+      loadInterns();
+      setOpenMenuId(null);
+    } catch (error: any) {
+      handleApiError(error, 'Erreur lors de la suspension du compte');
+    }
+  };
+
+  const handleActivateAccount = async (intern: InternDTO, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const { userService } = await import('../../services/userService');
+      await userService.activateAccount(intern.userId);
+      loadInterns();
+      setOpenMenuId(null);
+    } catch (error: any) {
+      handleApiError(error, 'Erreur lors de l\'activation du compte');
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -194,11 +222,10 @@ export default function Interns() {
           {filteredInterns.map((intern) => (
             <div
               key={intern.id}
-              onClick={() => handleInternClick(intern)}
               className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer border border-gray-200 dark:border-gray-700"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3" onClick={() => handleInternClick(intern)}>
                   <div className="h-12 w-12 rounded-full flex items-center justify-center bg-gradient-to-br from-orange-500 to-red-500 text-white font-semibold overflow-hidden">
                     {intern.avatar ? (
                       <img
@@ -223,7 +250,43 @@ export default function Interns() {
                     </p>
                   </div>
                 </div>
-                {getStatusBadge(intern.status)}
+                <div className="flex items-center gap-2">
+                  {getStatusBadge(intern.status)}
+                  {(authUser?.role === 'ADMIN' || authUser?.role === 'ENCADREUR') && (
+                    <div className="relative">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId(openMenuId === intern.id ? null : intern.id);
+                        }}
+                        className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                      >
+                        <MoreVertical className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                      </button>
+                      {openMenuId === intern.id && (
+                        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10">
+                          {intern.accountStatus === 'ACTIVE' ? (
+                            <button
+                              onClick={(e) => handleSuspendAccount(intern, e)}
+                              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-lg"
+                            >
+                              <UserX className="h-4 w-4" />
+                              Suspendre le compte
+                            </button>
+                          ) : (
+                            <button
+                              onClick={(e) => handleActivateAccount(intern, e)}
+                              className="w-full px-4 py-2 text-left text-sm text-green-600 dark:text-green-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-lg"
+                            >
+                              <UserCheck className="h-4 w-4" />
+                              Activer le compte
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2 text-sm">

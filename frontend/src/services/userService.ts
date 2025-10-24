@@ -87,4 +87,12 @@ export const userService = {
       newPassword,
     });
   },
+
+  suspendAccount: async (userId: number): Promise<UserProfile> => {
+    return await apiService.put<UserProfile>(`/users/${userId}/suspend`, {});
+  },
+
+  activateAccount: async (userId: number): Promise<UserProfile> => {
+    return await apiService.put<UserProfile>(`/users/${userId}/activate`, {});
+  },
 };

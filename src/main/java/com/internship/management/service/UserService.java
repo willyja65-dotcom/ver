@@ -156,4 +156,24 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
+
+    @Transactional
+    public UserDTO suspendAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException(MessageCode.USER_NOT_FOUND.name()));
+
+        user.setAccountStatus(User.AccountStatus.SUSPENDED);
+        user = userRepository.save(user);
+        return UserDTO.fromEntity(user);
+    }
+
+    @Transactional
+    public UserDTO activateAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException(MessageCode.USER_NOT_FOUND.name()));
+
+        user.setAccountStatus(User.AccountStatus.ACTIVE);
+        user = userRepository.save(user);
+        return UserDTO.fromEntity(user);
+    }
 }

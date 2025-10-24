@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Mail, Phone, Users, CreditCard as Edit, Trash2 } from 'lucide-react';
+import { Search, Plus, Mail, Phone, Users, CreditCard as Edit, Trash2, MoreVertical, UserX, UserCheck } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import EncadreurFormModal from '../Modals/EncadreurFormModal';
 import { encadreurService } from '../../services/encadreurService';
 import { useApiError } from '../../hooks/useApiError';
 
 export default function Encadreurs() {
+  const { authUser } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('');
   const [showFormModal, setShowFormModal] = useState(false);
   const [selectedEncadreur, setSelectedEncadreur] = useState<number | null>(null);
   const [encadreurs, setEncadreurs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const handleApiError = useApiError();
 
   useEffect(() => {
@@ -78,6 +81,30 @@ export default function Encadreurs() {
     setShowFormModal(false);
     setSelectedEncadreur(null);
     loadEncadreurs();
+  };
+
+  const handleSuspendAccount = async (encadreur: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const { userService } = await import('../../services/userService');
+      await userService.suspendAccount(encadreur.userId);
+      loadEncadreurs();
+      setOpenMenuId(null);
+    } catch (error: any) {
+      handleApiError(error, 'Erreur lors de la suspension du compte');
+    }
+  };
+
+  const handleActivateAccount = async (encadreur: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const { userService } = await import('../../services/userService');
+      await userService.activateAccount(encadreur.userId);
+      loadEncadreurs();
+      setOpenMenuId(null);
+    } catch (error: any) {
+      handleApiError(error, 'Erreur lors de l\'activation du compte');
+    }
   };
 
   return (
@@ -211,18 +238,54 @@ export default function Encadreurs() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => handleEditEncadreur(encadreur.id)}
-                        className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300 mr-3"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteEncadreur(encadreur.id, encadreur.nom, encadreur.prenom)}
-                        className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => handleEditEncadreur(encadreur.id)}
+                          className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEncadreur(encadreur.id, encadreur.nom, encadreur.prenom)}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                        {authUser?.role === 'ADMIN' && (
+                          <div className="relative">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenMenuId(openMenuId === encadreur.id ? null : encadreur.id);
+                              }}
+                              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                            >
+                              <MoreVertical className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                            </button>
+                            {openMenuId === encadreur.id && (
+                              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10">
+                                {encadreur.accountStatus === 'ACTIVE' ? (
+                                  <button
+                                    onClick={(e) => handleSuspendAccount(encadreur, e)}
+                                    className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-lg"
+                                  >
+                                    <UserX className="h-4 w-4" />
+                                    Suspendre le compte
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={(e) => handleActivateAccount(encadreur, e)}
+                                    className="w-full px-4 py-2 text-left text-sm text-green-600 dark:text-green-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-lg"
+                                  >
+                                    <UserCheck className="h-4 w-4" />
+                                    Activer le compte
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

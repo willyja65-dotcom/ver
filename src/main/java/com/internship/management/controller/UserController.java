@@ -81,6 +81,26 @@ public class UserController {
         }
     }
 
+    @PutMapping("/{userId}/suspend")
+    public ResponseEntity<ApiResponse<UserDTO>> suspendAccount(@PathVariable Long userId) {
+        try {
+            UserDTO user = userService.suspendAccount(userId);
+            return ResponseEntity.ok(ApiResponse.success("ACCOUNT_SUSPENDED", user));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{userId}/activate")
+    public ResponseEntity<ApiResponse<UserDTO>> activateAccount(@PathVariable Long userId) {
+        try {
+            UserDTO user = userService.activateAccount(userId);
+            return ResponseEntity.ok(ApiResponse.success("ACCOUNT_ACTIVATED", user));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
     public static class ChangePasswordRequest {
         private String currentPassword;
         private String newPassword;

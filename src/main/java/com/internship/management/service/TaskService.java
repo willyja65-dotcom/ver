@@ -20,17 +20,18 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
+    private final ActivityHistoryService activityHistoryService;
 
     @Transactional(readOnly = true)
     public List<TaskDTO> getAllTasks() {
-        return taskRepository.findAll().stream()
-                .map(TaskDTO::fromEntity) // ✅ utilise la méthode statique déjà faite
+        return taskRepository.findByDeletedFalse().stream()
+                .map(TaskDTO::fromEntity)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<TaskDTO> getTasksByProject(Long projectId) {
-        return taskRepository.findByProjectId(projectId).stream()
+        return taskRepository.findByProjectIdAndDeletedFalse(projectId).stream()
                 .map(TaskDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -50,7 +51,7 @@ public class TaskService {
     @Transactional(readOnly = true)
     public List<TaskDTO> getTasksByStatus(String status) { // ✅ String → Enum
         Task.TaskStatus enumStatus = Task.TaskStatus.valueOf(status);
-        return taskRepository.findByStatus(enumStatus).stream()
+        return taskRepository.findByStatusAndDeletedFalse(enumStatus).stream()
                 .map(TaskDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -80,6 +81,17 @@ public class TaskService {
         }
 
         Task savedTask = taskRepository.save(task);
+
+        if (savedTask.getProject() != null && savedTask.getProject().getEncadreur() != null) {
+            activityHistoryService.logActivity(
+                savedTask.getProject().getEncadreur().getUser().getId(),
+                "CREATE",
+                "TASK",
+                savedTask.getId(),
+                "Création de la tâche: " + savedTask.getTitle()
+            );
+        }
+
         return TaskDTO.fromEntity(savedTask);
     }
 
@@ -101,15 +113,36 @@ public class TaskService {
         }
 
         Task updatedTask = taskRepository.save(task);
+
+        if (updatedTask.getProject() != null && updatedTask.getProject().getEncadreur() != null) {
+            activityHistoryService.logActivity(
+                updatedTask.getProject().getEncadreur().getUser().getId(),
+                "UPDATE",
+                "TASK",
+                updatedTask.getId(),
+                "Mise à jour de la tâche: " + updatedTask.getTitle()
+            );
+        }
+
         return TaskDTO.fromEntity(updatedTask);
     }
 
     @Transactional
     public void deleteTask(Long id) {
-        if (!taskRepository.existsById(id)) {
-            throw new RuntimeException("Task not found");
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Task not found"));
+        task.setDeleted(true);
+        taskRepository.save(task);
+
+        if (task.getProject() != null && task.getProject().getEncadreur() != null) {
+            activityHistoryService.logActivity(
+                task.getProject().getEncadreur().getUser().getId(),
+                "DELETE",
+                "TASK",
+                task.getId(),
+                "Suppression de la tâche: " + task.getTitle()
+            );
         }
-        taskRepository.deleteById(id);
     }
 
     @Transactional
@@ -118,6 +151,17 @@ public class TaskService {
                 .orElseThrow(() -> new RuntimeException("Task not found"));
         task.setStatus(Task.TaskStatus.valueOf(status));
         Task updatedTask = taskRepository.save(task);
+
+        if (updatedTask.getProject() != null && updatedTask.getProject().getEncadreur() != null) {
+            activityHistoryService.logActivity(
+                updatedTask.getProject().getEncadreur().getUser().getId(),
+                "UPDATE",
+                "TASK",
+                updatedTask.getId(),
+                "Changement de statut de la tâche: " + updatedTask.getTitle() + " -> " + status
+            );
+        }
+
         return TaskDTO.fromEntity(updatedTask);
     }
 }

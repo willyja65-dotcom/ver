@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface TaskRepository extends JpaRepository<Task, Long> {
-    List<Task> findByProjectId(Long projectId);
-    List<Task> findByStatus(Task.TaskStatus status);
+    List<Task> findByProjectIdAndDeletedFalse(Long projectId);
+    List<Task> findByStatusAndDeletedFalse(Task.TaskStatus status);
+    List<Task> findByDeletedFalse();
 }

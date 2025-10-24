@@ -21,10 +21,11 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final InternRepository internRepository;
     private final EncadreurRepository encadreurRepository;
+    private final ActivityHistoryService activityHistoryService;
 
     @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjects() {
-        return projectRepository.findAll().stream()
+        return projectRepository.findByDeletedFalse().stream()
                 .map(ProjectDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -34,7 +35,7 @@ public class ProjectService {
         Encadreur encadreur = encadreurRepository.findById(encadreurId)
                 .orElseThrow(() -> new RuntimeException("ENCADREUR_NOT_FOUND"));
 
-        return projectRepository.findByEncadreur(encadreur).stream()
+        return projectRepository.findByEncadreurAndDeletedFalse(encadreur).stream()
                 .map(ProjectDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -80,6 +81,14 @@ public class ProjectService {
 
         Project savedProject = projectRepository.save(project);
 
+        activityHistoryService.logActivity(
+            savedProject.getEncadreur() != null ? savedProject.getEncadreur().getUser().getId() : null,
+            "CREATE",
+            "PROJECT",
+            savedProject.getId(),
+            "Création du projet: " + savedProject.getTitle()
+        );
+
         return ProjectDTO.fromEntity(savedProject);
     }
 
@@ -109,15 +118,31 @@ public class ProjectService {
 
         Project updatedProject = projectRepository.save(project);
 
+        activityHistoryService.logActivity(
+            updatedProject.getEncadreur() != null ? updatedProject.getEncadreur().getUser().getId() : null,
+            "UPDATE",
+            "PROJECT",
+            updatedProject.getId(),
+            "Mise à jour du projet: " + updatedProject.getTitle()
+        );
+
         return ProjectDTO.fromEntity(updatedProject);
     }
 
     @Transactional
     public void deleteProject(Long id) {
-        if (!projectRepository.existsById(id)) {
-            throw new RuntimeException("PROJECT_NOT_FOUND");
-        }
-        projectRepository.deleteById(id);
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("PROJECT_NOT_FOUND"));
+        project.setDeleted(true);
+        projectRepository.save(project);
+
+        activityHistoryService.logActivity(
+            project.getEncadreur() != null ? project.getEncadreur().getUser().getId() : null,
+            "DELETE",
+            "PROJECT",
+            project.getId(),
+            "Suppression du projet: " + project.getTitle()
+        );
     }
 
     @Transactional

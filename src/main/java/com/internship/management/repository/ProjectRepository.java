@@ -13,14 +13,15 @@ import java.util.Optional;
 
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, Long> {
-    List<Project> findByEncadreurId(Long encadreurId);
-    List<Project> findByDepartment(String department);
-    List<Project> findByEncadreur(Encadreur encadreur);
+    List<Project> findByEncadreurIdAndDeletedFalse(Long encadreurId);
+    List<Project> findByDepartmentAndDeletedFalse(String department);
+    List<Project> findByEncadreurAndDeletedFalse(Encadreur encadreur);
+    List<Project> findByDeletedFalse();
 
-    @Query("SELECT p FROM Project p JOIN p.interns i WHERE i.id = :internId")
+    @Query("SELECT p FROM Project p JOIN p.interns i WHERE i.id = :internId AND p.deleted = false")
     List<Project> findByInternsContaining(@Param("internId") Long internId);
 
-    @Query("SELECT p FROM Project p JOIN p.interns i WHERE i.id = :internId")
+    @Query("SELECT p FROM Project p JOIN p.interns i WHERE i.id = :internId AND p.deleted = false")
     List<Project> findByInternId(@Param("internId") Long internId);
 
     @Query("SELECT p FROM Project p LEFT JOIN FETCH p.interns WHERE p.id = :id")
